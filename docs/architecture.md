@@ -1,5 +1,10 @@
 # Architecture
 
+> **Horizon integration note:** Horizon's launcher no longer runs `horizon-mixins` over the full game
+> workspace. Instead, `horizon-mod-api-gen` extracts targeted functions into synthetic patch crates
+> (`horizon_patched*`), runs `horizon-mixins apply` on those crates for `[[native.mixin]]` entries, and
+> compiles a function-replacement library against the prebuilt SDK.
+
 The implemented workspace has three crates:
 
 - `horizon-mixins-core`: strict manifests, source snapshots, module/function

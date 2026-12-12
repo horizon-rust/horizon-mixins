@@ -1,5 +1,10 @@
 # Expression results, after hooks, interior cancellation and state (0.5.0)
 
+> **Horizon prebuilt-SDK note:** Under Horizon's function-replacement (`fn-replace`) route, `[[state]]` is
+> refused (`E_MIXIN_STATE_LAYOUT`) because adding fields to game structs breaks the prebuilt game's struct
+> layouts. Expression-result, after-call/after-assign, and interior-cancellation hooks remain supported via
+> `[[native.mixin]]`.
+
 Plans use schema 5. Regenerate older plans; the transformer verifies its version,
 Rust toolchain, source hashes and original site fingerprints before rewriting.
 These are build-time Rust contracts, not Java annotation compatibility.
