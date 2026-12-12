@@ -1,5 +1,10 @@
 # Named hooks, bundle crates, data and post-build steps (0.6.0)
 
+> **Horizon prebuilt-SDK note:** These 0.6.0 standalone features (`native-hooks.json`, `[[crate]]`,
+> `native-data/`, and `[[post_build]]`) were designed for full-workspace staged builds and are retired/unused
+> under Horizon's current prebuilt-SDK + function-replacement (`fn-replace`) route. They remain supported by
+> the standalone CLI and fixtures below.
+
 Version 0.6.0 lets a native bundle grow past a few helper files:
 
 - a **named hook** (`hook` + `hook_version`) instead of a raw function path, resolved from the

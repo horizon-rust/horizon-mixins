@@ -1,12 +1,35 @@
 # horizon-mixins
 
-A working stable-Rust CLI for deterministic, build-time source mixins for
-[Horizon](https://github.com/ludovic111/horizon). The MVP implements declarative
+A stable-Rust CLI for deterministic, build-time source mixins for
+[Horizon](https://github.com/horizon-rust/horizon). It implements declarative
 TOML mods, HEAD and interior cancellation, BEFORE_CALL, AFTER_CALL, AFTER_ASSIGN,
 MODIFY_EXPRESSION_VALUE, RETURN, MODIFY_ARG,
 MODIFY_ARGS, MODIFY_CONSTANT, MODIFY_VARIABLE, WRAP_OPERATION, OVERWRITE,
 lexical local capture, slices, accessor/invoker bridges, per-instance state, JSON planning and atomic
 Linux staging. Native mods run with your user privileges.
+
+## Horizon integration and tool delivery
+
+Horizon supports [`[[native.mixin]]`](https://github.com/horizon-rust/horizon/blob/main/docs/modding/src/concepts/native-route/2-mixins.md):
+the launcher copies only targeted functions from the exact game's source into synthetic patch crates,
+runs `horizon-mixins apply` on those copies, and compiles a function-replacement library against that
+game's signed, exact-build SDK. The game crates are not rebuilt per mod. Normal hooks, Parts and
+`[[inject]]` listeners use the shared native/wasm API; source-level mixins remain a supported,
+native-only mechanism where those hooks do not suffice.
+
+Under Horizon's prebuilt-SDK route, `[[native.bridge]]`, `[[native.module]]`, and `[[native.loop]]` are
+generated directly by Horizon's `horizon-mod-api-gen`, while earlier standalone features (`[[state]]`,
+`native-hooks.json`, `[[crate]]`, `[[post_build]]`, `native-data/`) are retired or refused by the launcher.
+
+Use the `mixins` revision pinned by the game's SDK/template (`crates/horizon-mod-package/src/mixins_tool.rs`),
+not this repository's moving `main` branch. Where no matching tool prebuilt exists, the launcher builds
+this **tool** from source once per pin and platform; this is not a full-game rebuild or a fallback for an
+unavailable game SDK.
+
+## Standalone tool development
+
+The fixture workflow below tests this tool in a tiny standalone workspace. Its `check` command compiling that
+fixture is not Horizon's production mod installation route:
 
 ```text
 Pristine Cargo workspace + independent mod bundles
@@ -69,22 +92,22 @@ fn head(entity: &mut Entity) {
 }
 ```
 
-Helpers use explicit typed parameter bindings. They are compiled in the game
-crate and introduce no game→mod→game Cargo cycle. All selectors resolve on the
-original AST; same-site hooks run by priority descending, mod ID ascending,
-then injection ID ascending. An OVERWRITE conflicts with every other hook on
-its function.
+In standalone stages, helpers use explicit typed parameter bindings and compile locally in the staged crate,
+without a game→mod→game Cargo cycle. Horizon instead compiles targeted copies into a function-replacement
+library against the exact prebuilt game. All selectors resolve on the original AST; same-site hooks run by
+priority descending, mod ID ascending, then injection ID ascending. An OVERWRITE conflicts with every other
+hook on its function and drops the original body (so unsupported syntax in the replaced body is ignored).
 
 BEFORE_CALL requires an exact syntax selector, explicit total `require`, and
 zero-based `ordinal`. It supports a complete expression statement, plain `let`
 initializer, or block/function tail. Calls nested in larger expressions are
-rejected because wrapping them can change temporary drop timing. For BEFORE_CALL, macro
-sites, unresolved cfg, async/`?`, generic/unsafe/const targets, and
-ambiguous source identities are rejected (site hooks allow plain closures and
-function-local `use` declarations outside the selected site; RETURN allows plain closures, and references to
-calls outside the values it returns, and MODIFY_VARIABLE closures, `?` and references
-to calls outside the value it modifies). Rust checks privacy, types and borrowing in
-`check`; successful planning alone does not guarantee compilation.
+rejected because wrapping them can change temporary drop timing. For site-selecting hooks,
+`?`, `unsafe`, `const`, and calls beneath `&` are checked on the selected site rather than the
+whole enclosing function (and value-wrapping kinds — `WRAP_OPERATION`, `MODIFY_ARG`, `MODIFY_ARGS`,
+`MODIFY_EXPRESSION_VALUE`, `MODIFY_CONSTANT` — are allowed directly beneath a reference). Async closures,
+nested items, macro sites, unresolved cfg, generic/unsafe/const targets, and ambiguous source identities
+remain rejected. Rust checks privacy, types and borrowing in `check`; successful planning alone does not
+guarantee compilation.
 
 The five advanced features have a separate compilation fixture:
 
@@ -128,7 +151,7 @@ An isolated test against the complete `horizon-core` crate from commit
 HEAD hooks in `jmath::atan`. Reproduce it using your local clone:
 
 ```sh
-python3 tools/horizon_prototype.py --horizon /home/levzzz/Documents/horizon
+python3 tools/horizon_prototype.py --horizon /path/to/horizon-checkout
 ```
 
 It exports committed crate sources into a fresh `target/horizon-prototype`,
@@ -140,8 +163,8 @@ Further documentation: [API](docs/mixin-api.md),
 [transformations](docs/transformations.md), [architecture](docs/architecture.md),
 [staging and cache](docs/build-and-cache.md), [security](docs/security.md),
 [roadmap](docs/roadmap.md), [feasibility and measurements](docs/implementation.md).
-Additional injection kinds, broader structural mixins, launcher integration, semantic
-resolution, and a complete executable cache remain future work. License: [MIT](LICENSE).
+Broader structural mixins and semantic resolution remain outside the supported contract; see the pinned
+revision's diagnostics and Horizon's native-route docs for production limits. License: [MIT](LICENSE).
 
 Version 0.4.0 supports lifetime-bearing impl methods, HEAD over preserved
 closure/`?` bodies, and declarative same-crate support modules.
